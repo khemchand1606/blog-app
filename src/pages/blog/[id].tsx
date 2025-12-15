@@ -1,4 +1,4 @@
-import { GetStaticProps, GetStaticPaths } from "next";
+import { useRouter } from "next/router";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import {
@@ -7,11 +7,7 @@ import {
   CommentItem,
   CommentForm,
 } from "@components/articles/index";
-import {
-  getArticleById,
-  getAllArticleIds,
-  Article,
-} from "@constants/articles";
+import { getArticleById } from "@constants/articles";
 
 const exploreItems = [
   {
@@ -80,11 +76,18 @@ const comments = [
   },
 ];
 
-interface BlogDetailsProps {
-  article: Article;
-}
+export default function BlogDetails() {
+  const router = useRouter();
+  const { id } = router.query;
 
-export default function BlogDetails({ article }: BlogDetailsProps) {
+  // Get article data based on ID
+  const article = id && typeof id === "string" ? getArticleById(id) : null;
+
+  // Show loading or not found state
+  if (!router.isReady) {
+    return <div>Loading...</div>;
+  }
+
   if (!article) {
     return (
       <div
@@ -200,6 +203,19 @@ export default function BlogDetails({ article }: BlogDetailsProps) {
                   <div></div>
                 )}
               </nav>
+
+              <section className="comments-section">
+                <h3>Comments</h3>
+
+                {comments.map((comment) => (
+                  <CommentItem
+                    key={`${comment.name}-${comment.date}`}
+                    {...comment}
+                  />
+                ))}
+              </section>
+
+              <CommentForm />
             </article>
           </main>
 
@@ -226,53 +242,6 @@ export default function BlogDetails({ article }: BlogDetailsProps) {
           </aside>
         </div>
       </div>
-
-      <div className="container">
-        <section className="comments-section">
-          <h3>Comments</h3>
-
-          {comments.map((comment) => (
-            <CommentItem
-              key={`${comment.name}-${comment.date}`}
-              {...comment}
-            />
-          ))}
-        </section>
-
-        <CommentForm />
-      </div>
     </>
   );
 }
-
-// Generate all static paths at build time
-export const getStaticPaths: GetStaticPaths = async () => {
-  const articleIds = getAllArticleIds();
-
-  const paths = articleIds.map((id) => ({
-    params: { id },
-  }));
-
-  return {
-    paths,
-    fallback: false, // 404 for pages not generated at build time
-  };
-};
-
-// Fetch article data at build time
-export const getStaticProps: GetStaticProps = async ({ params }) => {
-  const id = params?.id as string;
-  const article = getArticleById(id);
-
-  if (!article) {
-    return {
-      notFound: true,
-    };
-  }
-
-  return {
-    props: {
-      article,
-    },
-  };
-};
